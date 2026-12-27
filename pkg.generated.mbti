@@ -18,6 +18,8 @@ pub fn make_window(String, Int32, Int32, Int32, Int32, String) -> Result[Window,
 
 pub fn parse_time(String) -> Result[Int32, String]
 
+pub fn project(Window, Int32) -> Result[Window, String]
+
 pub fn read_csv(String) -> Result[Array[CsvRow], String]
 
 pub fn read_windows(String) -> Result[Array[Window], String]
