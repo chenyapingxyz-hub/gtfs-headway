@@ -28,11 +28,30 @@ For an exact schedule the end must be strictly after the final departure and
 strictly before the next interval boundary. Aligned ends get an explicit
 `AmbiguousExactEnd` error rather than an off-by-one timetable.
 
-The CSV fixture describes reference cases, not a working file importer.
-Planned work includes text parsing with row numbers,
-overlap detection by trip, stop offsets and an offline inspection example.
-Calendar selection, realtime predictions, timezone conversion and journey
-planning are out of scope. Nothing here is a live timetable.
+The experimental API now also reads one UTF-8 table, checks each row and
+projects service to a downstream stop. Calendar selection, trip references
+in other files, timezone conversion, realtime data and journey planning are
+outside this prototype. Passing these checks only covers the rules below.
+
+| API | Contract |
+| --- | --- |
+| `parse_time`, `format_time` | Service hours 0–99. Minutes and seconds require two ASCII digits. |
+| `read_windows(text)` | Required columns are trip_id, start_time, end_time and headway_secs. exact_times is optional. Extra columns are allowed. |
+| `check_intervals(rows)` | Return a copy sorted by trip and start. Repeated keys and overlaps identify both source lines. Adjacent intervals are legal. |
+| `departures_between(w, lo, hi, limit)` | Half-open query, up to 1,000 starts per call. Seeking skips unrelated departures in constant time. Frequency service returns an error. |
+| `project(w, seconds)` | Apply a nonnegative offset. Reject results beyond 99:59:59. |
+| `audit(text, seconds)` | JSON containing either rows or an error. The preview includes up to twelve exact departures per row and a truncation flag. |
+
+CSV decoding supports a leading BOM, quoted fields, escaped double quotes and
+mixed CR, LF or CRLF endings. Blank physical lines outside fields are ignored.
+The reader checks column names and widths. The first invalid record stops
+the report. Quoted multiline fields are parsed to preserve source locations,
+even for files needing additional GTFS conformance checks.
+
+An empty or zero exact_times field marks frequency service. A JSON count of
+zero in that case means that no exact starts are enumerated. It says nothing
+about how many vehicles will run. On exact rows the count covers the entire
+window. All offsets and headways use integer seconds.
 
 ## Reproduce
 
@@ -45,11 +64,28 @@ moon check
 moon test --target wasm-gc
 moon test --target js
 moon run cmd/main
+moon build --release --target js cmd/web
+node tools/check-bridge.mjs
+node tools/inspect.mjs fixtures/frequencies.txt 600
+node tools/pack.mjs
 ```
 
 The example prints an exact four-departure summary for N7 followed by a
 frequency interval for A2. The tests compare the constant-time calculation
 with explicit enumeration for 3,780 small combinations of gap and duration.
+The bridge checks include a quoted Unicode identifier, a midnight crossing,
+oversize inputs and malformed offsets. Tested with MoonBit CLI 0.1.20261218.
+
+Open `_build/headway.html` in a browser. Select **Try an overlap** to see the
+conflicting line numbers, then **Restore sample** and set the offset to 600.
+N7 should start at 24:00:00 and end at 24:31:00. Its last departure is 24:30:00.
+**Save JSON** exports the current report. The page has no external assets,
+network requests or storage. Input files stay on the local machine.
+
+Both viewers accept at most 1 MiB, 5,000 windows and an offset of 0–86,400
+seconds. The CLI exits with 0 on success, 1 on validation errors and 2 on
+usage or file errors. Direct callers of `audit` have a 1,048,576 UTF-16
+code unit limit instead of the viewers' UTF-8 byte limit.
 
 ## Background
 
