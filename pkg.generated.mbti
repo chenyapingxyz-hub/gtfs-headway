@@ -1,0 +1,30 @@
+// Generated file, DON'T EDIT IT
+package "chenyapingxyz-hub/gtfs_headway"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn classify(Int32, Int32, Int32, String) -> Result[Service, InputError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum InputError {
+  InvalidWindow
+  InvalidHeadway
+  UnknownExactTimes
+  AmbiguousExactEnd
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Service {
+  Frequency(start~ : Int32, end~ : Int32, headway~ : Int32)
+  Scheduled(first~ : Int32, last~ : Int32, count~ : Int32, headway~ : Int32)
+}
+
+// Type aliases
+
+// Traits
