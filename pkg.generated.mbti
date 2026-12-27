@@ -8,6 +8,10 @@ import {
 // Values
 pub fn classify(Int32, Int32, Int32, String) -> Result[Service, InputError]
 
+pub fn format_time(Int32) -> Result[String, String]
+
+pub fn parse_time(String) -> Result[Int32, String]
+
 // Errors
 
 // Types and methods
