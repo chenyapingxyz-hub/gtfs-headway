@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headway · GTFS frequency inspector</title>
+<style>
+:root{--navy:#112b41;--deep:#14242d;--green:#caf452;--paper:#f3f5f1;--muted:#53646a;--rule:#c9d1ce;--ink:#132b3d;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;--gutter:clamp(18px,4.2vw,68px);font:16px/1.45 'Segoe UI',Arial,sans-serif;color:var(--deep);background:var(--paper);font-synthesis:none}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+input,textarea,button{font:inherit;color:inherit}
+button{display:inline-flex;gap:9px;align-items:center;justify-content:center;cursor:pointer;min-height:40px;padding:0 15px;border:1px solid var(--rule);border-radius:4px;background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--navy);background:#e8efdf}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #3471ca;outline-offset:2px}
+button svg,.badge svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:1570px;margin:auto;padding-inline:var(--gutter)}
+header{background:var(--navy);color:white}
+.mast{min-height:91px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.identity{display:flex;align-items:center;gap:13px}
+.identity>div{display:flex;align-items:center}.identity>svg{height:44px;width:48px;flex:none}
+h1{font-size:32px;line-height:1;letter-spacing:-1.3px;font-weight:720}
+.brandline{padding:3px 0 3px 20px;margin-left:10px;border-left:1px solid #587184;font-size:15px;color:#dce5ea}
+.badge{font-size:14px;display:flex;align-items:center;gap:8px;color:#e5eae9}
+.badge svg{color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(370px, .84fr) minmax(450px,1.16fr);gap:clamp(25px,3.7vw,58px);padding-block:clamp(24px,4.5vh,50px) 30px}
+section{min-width:0}
+.bar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:16px}
+h2{font-size:clamp(22px,2.1vw,30px);font-weight:700;letter-spacing:-.8px;line-height:1.15;color:var(--navy)}
+.main-btn{background:var(--navy);color:#fff;border-color:var(--navy)}
+.main-btn:hover:not(:disabled){background:#215472;color:#fff}
+.editor{background:white;border:1px solid var(--rule);border-top:4px solid var(--navy)}
+.fileline{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:10px;background:#e7ece8;border-bottom:1px solid var(--rule);font:600 13px/1.4 var(--mono)}
+#filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#size{color:var(--muted);font-size:12px;font-weight:400;flex:none}
+.editgrid{display:grid;grid-template-columns:37px 1fr;position:relative}
+#numbers,textarea{font:13px/24px var(--mono);tab-size:2;padding:15px 10px;margin:0;white-space:pre;letter-spacing:-.12px}
+#numbers{position:absolute;inset:0 auto 0 0;width:37px;text-align:right;font-size:11px;overflow:hidden;color:#6a7c83;background:#f7f9f5;border-right:1px solid #e2e7e2;pointer-events:none;user-select:none;padding-inline:2px 6px}
+textarea{grid-column:2;width:100%;min-width:0;resize:vertical;display:block;height:clamp(182px,27vh,325px);min-height:138px;border:0;outline-offset:-3px;color:#17334c;background:#fff;overflow:auto}
+textarea:focus-visible{outline-offset:-3px}
+textarea::placeholder{color:#697779}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;border-top:1px solid var(--rule);background:#fff}
+.actions button{border-color:transparent;padding-inline:8px;min-height:36px;color:#235579;font-size:13px;gap:6px}
+.actions button:hover:not(:disabled){border-color:transparent;background:#eef2f1}
+.actions svg{width:15px}
+.control{margin-top:23px}
+.control-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.control label{display:block;font-weight:680;font-size:16px;letter-spacing:-.25px}
+.field{display:flex;align-items:center;border:1px solid #99a8a8;background:white;border-radius:3px}
+.field span{padding:0 10px 0 5px;color:var(--muted);font:14px var(--mono)}
+#offset{min-width:0;width:93px;font:600 17px var(--mono);padding:10px 0 10px 8px;text-align:right;border:0;background:transparent}
+#offset:focus-visible{outline-offset:-1px}
+#offset:invalid{color:#ae351e}
+.rail{margin:14px 0 8px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;color:var(--muted);font-size:12px;font-weight:600}
+.rail svg{width:100%;height:24px}
+.explain{font-size:14px;color:var(--muted);line-height:1.52}
+#meta{background:var(--navy);color:white;display:flex;align-items:center;gap:11px;min-height:48px;padding:11px 18px;font:13px/1.45 var(--mono)}
+#meta::before{content:'';display:block;width:9px;height:9px;background:var(--green);border-radius:50%;flex:none}
+#meta[data-kind="error"]{background:#7a3227}
+#meta[data-kind="error"]::before{background:#ffd6a6}
+#meta[data-kind="working"]::before{background:#bdd5e1}
+#rows{border-inline:1px solid var(--rule);background:white}
+.row{border-bottom:1px solid var(--rule);padding:19px clamp(14px,2vw,28px) 20px}
+.rowhead{display:flex;align-items:center;gap:14px}
+.id{min-height:36px;min-width:62px;max-width:46%;word-break:break-all;font:700 21px/1.2 var(--mono);color:white;background:var(--navy);padding:5px 11px;text-align:center;border-radius:3px;unicode-bidi:plaintext}
+.exact .id{background:var(--green);color:var(--navy)}
+.mode{font-weight:670;font-size:16px;line-height:1.25;letter-spacing:-.3px;flex:1}
+.lineno{font:12px var(--mono);color:var(--muted);flex:none}
+.window{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 14px/1.2 var(--mono);margin:14px 0 9px;color:#294759}
+.window small{font:12px/1.3 'Segoe UI',Arial,sans-serif;letter-spacing:.05px;color:var(--muted);text-align:right}
+.ruler{position:relative;margin-inline:4px;height:20px;margin-bottom:9px}
+.ruler::before{content:'';position:absolute;inset:5px 0;background:repeating-linear-gradient(to right,#b6c4c6 0 1px,transparent 1px 2.5%);opacity:.68}
+.ruler::after{content:'';position:absolute;inset:9px 0 auto;border-top:2px dashed #526e82}
+.exact .ruler::after{border-top:2px solid var(--navy)}
+.ruler b,.ruler i{position:absolute;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid var(--navy);background:white;transform:translateX(-50%);z-index:1}
+.ruler b{right:-12px;background:white}
+.ruler i{background:#587387;border-color:white;box-shadow:0 0 0 1px #587387;width:9px;height:9px;top:5px}
+.exact .ruler i{top:3px;width:3px;height:14px;border:0;border-radius:0;box-shadow:none;background:var(--navy)}
+.exact .ruler i:first-child{width:12px;height:12px;top:4px;border-radius:50%;background:var(--green);border:2px solid var(--navy)}
+.times{display:flex;gap:5px 0;flex-wrap:wrap;margin-top:7px;font:600 14px/1.45 var(--mono);color:#183b52}
+.times span:not(:last-child)::after{content:'·';margin-inline:10px;color:#7994a2}
+.detail{font-size:13px;color:var(--muted);line-height:1.45}
+#more{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#475e66}
+#more button{padding-inline:12px;min-height:35px}
+.message{padding:22px 18px;background:white;border-bottom:1px solid var(--rule);font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:380px;overflow-y:auto}
+#meta[data-kind="error"] + #rows .message{font:14px/1.65 var(--mono);background:#fff6ed;color:#773125}
+footer .wrap{padding-bottom:23px}
+.legend{display:flex;align-items:baseline;gap:15px;padding-top:16px;border-top:1px solid #b6c1c0;color:var(--muted);font-size:13px}
+.legend strong{color:var(--navy);flex:none}
+.legend code{color:var(--navy);white-space:nowrap}
+@media(max-width:1060px){.wrap{--gutter:22px}.grid{grid-template-columns:minmax(335px, 45%) minmax(0,1fr);gap:24px}#numbers,textarea{font-size:12px}#numbers{font-size:10px}.rowhead{gap:10px}}
+@media(max-width:810px){.grid{grid-template-columns:1fr;gap:26px}.mast{min-height:78px}.identity{gap:9px}h1{font-size:28px}.identity>svg{width:39px;height:39px}.brandline{font-size:14px;padding-left:14px;margin-left:4px}.control{margin-top:16px}.ctrl{margin-top:15px}textarea{height:149px}.bar{margin-bottom:11px}.legend{display:block}.legend strong{display:block;margin-bottom:4px}.rail{margin:8px 0 5px}}
+@media(max-width:555px){.wrap{--gutter:15px}.badge{font-size:12px;gap:6px}.badge svg{width:15px}.identity>div{display:block}h1{font-size:25px}.brandline{margin:4px 0 0;font-size:11px;padding:0;border:0;display:block}.identity>svg{width:36px}.grid{padding-top:20px}.bar button{padding-inline:12px;font-size:13px}h2{font-size:21px}.row{padding:15px 12px}.rowhead{gap:9px}.mode{font-size:15px}.lineno{font-size:11px}.window{flex-wrap:wrap;font-size:13px}.window small{text-align:left}.control label{font-size:15px}.control-top{flex-wrap:wrap}.actions button{padding:0 4px;gap:4px}#meta{font-size:12px;padding:10px 13px;min-height:44px}.id{min-width:50px;font-size:18px}.explain{font-size:13px}.times{font-size:13px}.times span:not(:last-child)::after{margin-inline:7px}}
+@media(max-width:365px){.wrap{--gutter:10px}.actions{padding-inline:5px}.bar button{padding-inline:8px}.rail{gap:8px}.badge{font-size:11px}.legend{font-size:12px}h2{font-size:19px}.identity{gap:5px}.fileline{padding-inline:10px}.actions button{font-size:12px}.badge svg{display:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap mast">
+<div class="identity">
+<svg aria-hidden="true" viewBox="0 0 52 48" fill="none">
+<path d="M7 41V22Q7 14 15 14H34Q44 14 44 5M44 7V27Q44 35 36 35H18Q7 35 7 43" stroke="#caf452" stroke-width="6"/>
+<circle cx="7" cy="40" r="5.5" fill="#112b41" stroke="white" stroke-width="3"/>
+<circle cx="44" cy="8" r="5.5" fill="#112b41" stroke="white" stroke-width="3"/>
+<circle cx="25" cy="14" r="4.8" fill="#112b41" stroke="#caf452" stroke-width="3"/>
+<circle cx="25" cy="35" r="4.8" fill="#112b41" stroke="#caf452" stroke-width="3"/>
+</svg>
+<div><h1>Headway</h1><span class="brandline">GTFS frequency inspector</span></div>
+</div>
+<div class="badge"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Runs locally</div>
+</div>
+</header>
+<main class="wrap grid">
+<section aria-labelledby="source-title">
+<div class="bar">
+<h2 id="source-title"><label for="source">Frequency data</label></h2>
+<input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+<button id="open" type="button" class="main-btn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h8v4M3 19l3-8h16l-3 8H3Z"/></svg>Open file</button>
+</div>
+<div class="editor">
+<div class="fileline"><span id="filename">frequencies.txt</span><span id="size"></span></div>
+<div class="editgrid">
+<div id="numbers" aria-hidden="true"></div>
+<textarea id="source" placeholder="Paste frequencies.txt here" wrap="off" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" aria-describedby="limits"></textarea>
+</div>
+<div class="actions">
+<button type="button" id="sample"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M5 10a8 8 0 1 1 1 8"/></svg>Restore sample</button>
+<button type="button" id="overlap"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="1"/><rect x="9" y="10" width="12" height="9" rx="1"/></svg>Try an overlap</button>
+</div>
+</div>
+<div class="control">
+<div class="control-top">
+<label for="offset">Downstream stop offset</label>
+<div class="field"><input type="number" id="offset" value="0" step="1" min="0" max="86400" placeholder="0" inputmode="numeric" aria-describedby="offset-help"><span>sec</span></div>
+</div>
+<div class="rail" aria-hidden="true">First stop<svg viewBox="0 0 220 24" fill="none" preserveAspectRatio="none"><path d="M7 12H211" stroke="#254964" stroke-width="3"/><path d="M62 12V7M154 12V7" stroke="#254964" stroke-width="3"/><path d="M103 5l8 7-8 7M112 5l8 7-8 7" stroke="#f3f5f1" stroke-width="7"/><path d="M103 5l8 7-8 7M112 5l8 7-8 7" stroke="#164564" stroke-width="3"/><circle cx="7" cy="12" r="5" fill="#fff" stroke="#254964" stroke-width="3"/><circle cx="211" cy="12" r="7" fill="#caf452" stroke="#112b41" stroke-width="3"/></svg>Selected stop</div>
+<p class="explain" id="offset-help">Add the travel time from the first stop to every window. Leave blank for the first stop.</p>
+</div>
+</section>
+<section aria-labelledby="board-title">
+<div class="bar">
+<h2 id="board-title">Service board</h2>
+<button id="download" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save JSON</button>
+</div>
+<div id="meta" role="status" aria-live="polite" aria-atomic="true" data-kind="working">Checking schedule…</div>
+<div id="rows"></div>
+<div id="more" hidden><button id="prev" type="button">Previous</button><span id="pages"></span><button id="next" type="button">Next</button></div>
+</section>
+</main>
+<footer><div class="wrap"><div class="legend"><strong>Reading the board</strong><span>Each line covers one service window. The open circle marks its excluded end. Times continue past midnight on the same service day, so <code>24:10:00</code> means <code>00:10:00</code> the next day. <span id="limits">Use UTF-8 text up to 1 MB.</span></span></div></div></footer>
+<!--ENGINE-->
+<script>
+(() => {
+  "use strict";
+  const SAMPLE = "trip_id,start_time,end_time,headway_secs,exact_times\nN7,23:50:00,24:21:00,600,1\nA2,08:00:00,09:00:00,480,0\nA2,09:00:00,10:00:00,300,\n";
+  const OVERLAP = SAMPLE.replace("A2,09:00:00", "A2,08:55:00");
+  const $ = id => document.getElementById(id);
+  const source = $("source"), offset = $("offset"), rows = $("rows");
+  const LIMIT = 1024 * 1024, PAGE = 15;
+  let records = [], page = 0, report = "", timer = 0, revision = 0;
+  let lineCount = 1;
+  const make = (tag, cls, value) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  };
+  function status(kind, label) {
+    $("meta").dataset.kind = kind;
+    $("meta").textContent = label;
+  }
+  function resetBoard() {
+    records = [];
+    report = "";
+    page = 0;
+    $("download").disabled = true;
+    $("more").hidden = true;
+    rows.replaceChildren();
+  }
+  function note(title, text, kind = "error") {
+    status(kind, title);
+    const msg = make("p", "message", String(text).slice(0, 1600));
+    if (String(text).length > 1600) msg.append("…");
+    rows.replaceChildren(msg);
+  }
+  function seconds(clock) {
+    const [h, m, s] = clock.split(":").map(Number);
+    return h * 3600 + m * 60 + s;
+  }
+  function interval(n) {
+    const min = Math.floor(n / 60), sec = n % 60;
+    return [min ? min + " min" : "", sec ? sec + " sec" : ""].filter(Boolean).join(" ");
+  }
+  function rowView(row) {
+    const item = make("article", "row" + (row.exact ? " exact" : ""));
+    const head = make("div", "rowhead");
+    const raw = String(row.trip);
+    const trip = make("h3", "id", raw.length > 52 ? raw.slice(0, 51) + "…" : raw);
+    trip.title = raw;
+    const cadence = interval(row.gap);
+    const heading = row.exact
+      ? row.count.toLocaleString("en-US") + (row.count === 1 ? " departure" : " departures")
+      : "About every " + cadence;
+    head.append(trip, make("span", "mode", heading), make("span", "lineno", "Line " + row.line));
+    const win = make("div", "window");
+    win.append(make("span", "", row.start + " – " + row.end),
+      make("small", "", row.exact ? "Every " + cadence + " · Exact" : "Frequency-based"));
+    const axis = make("div", "ruler");
+    axis.setAttribute("aria-hidden", "true");
+    const duration = seconds(row.end) - seconds(row.start);
+    const ticks = row.exact ? row.times.slice(0, 12) : [row.start];
+    ticks.forEach(time => {
+      const at = (seconds(time) - seconds(row.start)) / duration;
+      if (!(at >= 0 && at < 1)) return;
+      const tick = make("i");
+      tick.style.left = (at * 100).toFixed(5) + "%";
+      axis.append(tick);
+    });
+    axis.append(make("b"));
+    item.append(head, win, axis);
+    if (row.exact) {
+      const chips = make("div", "times");
+      ticks.forEach(time => chips.append(make("span", "", time)));
+      item.append(chips);
+      if (row.truncated) item.append(make("p", "detail", "Preview shows the first " + ticks.length + " departures."));
+    } else {
+      item.append(make("p", "detail", "Service follows a headway. Individual departure times can vary."));
+    }
+    return item;
+  }
+  function draw() {
+    const first = page * PAGE, last = Math.min(records.length, first + PAGE);
+    rows.replaceChildren(...records.slice(first, last).map(rowView));
+    $("more").hidden = records.length <= PAGE;
+    $("prev").disabled = page === 0;
+    $("next").disabled = last >= records.length;
+    $("pages").textContent = (first + 1) + "–" + last + " of " + records.length;
+  }
+  function updateNumbers() {
+    const first = Math.floor(source.scrollTop / 24);
+    const last = Math.min(lineCount, first + Math.ceil(source.clientHeight / 24) + 2);
+    const numbers = [];
+    for (let i = first + 1; i <= last; i++) numbers.push(i);
+    $("numbers").style.paddingTop = "0";
+    $("numbers").style.top = (15 - source.scrollTop % 24) + "px";
+    $("numbers").style.bottom = "0";
+    $("numbers").textContent = numbers.join("\n");
+    $("numbers").style.whiteSpace = "pre";
+  }
+  function check() {
+    const data = source.value;
+    if (data.length > LIMIT) {
+      $("size").textContent = "Over 1 MB";
+      $("numbers").textContent = "";
+      return note("Input too large", "Use a file or excerpt of up to 1 MB.");
+    }
+    const bytes = new TextEncoder().encode(data).length;
+    let count = 1;
+    for (let i = 0; i < data.length; i++) if (data.charCodeAt(i) === 10) count++;
+    lineCount = count;
+    updateNumbers();
+    $("size").textContent = bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB";
+    if (bytes > LIMIT) return note("Input too large", "Use a file or excerpt of up to 1 MB.");
+    if (!data.trim()) return note("Waiting for data", "Paste the contents of frequencies.txt or open a local file.", "working");
+    if (data.includes("\u0000")) return note("Unsupported input", "Use plain UTF-8 text.");
+    const shift = offset.value === "" ? 0 : offset.valueAsNumber;
+    if (!offset.validity.valid || !Number.isInteger(shift) || shift < 0 || shift > 86400) {
+      return note("Check the stop offset", "Enter a whole number of seconds from 0 through 86,400.");
+    }
+    if (typeof window.auditGTFS !== "function") {
+      return note("Engine unavailable", "This page needs the bundled MoonBit engine to check your data.");
+    }
+    try {
+      const raw = window.auditGTFS(data, shift);
+      const payload = JSON.parse(raw);
+      if (typeof payload.error === "string") {
+        note("Check your data", payload.error);
+      } else if (Array.isArray(payload.rows)) {
+        records = payload.rows;
+        const n = records.length;
+        const suffix = n === 1 ? " window" : " windows";
+        const label = "Validated  ·  " + n.toLocaleString("en-US") + suffix +
+          (shift ? "  ·  +" + shift.toLocaleString("en-US") + " sec" : "  ·  First stop");
+        if (n) {status("ready", label); draw();}
+        else note(label, "No service windows to display.", "ready");
+      } else throw new Error("Unrecognized report format.");
+      report = raw;
+      $("download").disabled = false;
+    } catch (error) {
+      resetBoard();
+      note("Could not read the report", error instanceof Error ? error.message : String(error));
+    }
+  }
+  function schedule(delay = 170) {
+    revision++;
+    clearTimeout(timer);
+    resetBoard();
+    status("working", "Checking schedule…");
+    timer = setTimeout(check, delay);
+  }
+  function load(text, name, resetOffset) {
+    source.value = text;
+    source.scrollTop = source.scrollLeft = 0;
+    $("filename").textContent = name;
+    if (resetOffset) offset.value = "0";
+    schedule(0);
+  }
+  $("open").onclick = () => $("file").click();
+  $("file").onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const token = ++revision;
+    clearTimeout(timer);
+    resetBoard();
+    if (file.size > LIMIT) return note("File too large", "Select a UTF-8 file up to 1 MB. The current editor contents are unchanged.");
+    status("working", "Reading file…");
+    try {
+      const bytes = await file.arrayBuffer();
+      if (token !== revision) return;
+      load(new TextDecoder("utf-8", {fatal:true}).decode(bytes), file.name, false);
+    } catch {
+      if (token === revision) note("Cannot open file", "Select a readable, UTF-8 encoded text file. The editor contents are unchanged.");
+    }
+  };
+  source.addEventListener("input", () => schedule());
+  source.addEventListener("scroll", updateNumbers, {passive:true});
+  if (typeof ResizeObserver === "function") new ResizeObserver(updateNumbers).observe(source);
+  offset.addEventListener("input", () => schedule(105));
+  $("sample").onclick = () => load(SAMPLE, "frequencies.txt", true);
+  $("overlap").onclick = () => load(OVERLAP, "overlap.txt", true);
+  function step(n) {
+    page += n;
+    draw();
+    $("board-title").scrollIntoView({block:"start"});
+  }
+  $("prev").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  $("download").onclick = () => {
+    if (!report) return;
+    const url = URL.createObjectURL(new Blob([report], {type:"application/json;charset=utf-8"}));
+    const link = make("a");
+    link.href = url;
+    link.download = "gtfs-headway-report.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  document.addEventListener("DOMContentLoaded", () => load(SAMPLE, "frequencies.txt", true), {once:true});
+})();
+</script>
+</body>
+</html>
