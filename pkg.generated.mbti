@@ -6,9 +6,13 @@ import {
 }
 
 // Values
+pub fn check_intervals(Array[Window]) -> Result[Array[Window], String]
+
 pub fn classify(Int32, Int32, Int32, String) -> Result[Service, InputError]
 
 pub fn format_time(Int32) -> Result[String, String]
+
+pub fn make_window(String, Int32, Int32, Int32, Int32, String) -> Result[Window, String]
 
 pub fn parse_time(String) -> Result[Int32, String]
 
@@ -35,6 +39,16 @@ pub(all) enum InputError {
 pub(all) enum Service {
   Frequency(start~ : Int32, end~ : Int32, headway~ : Int32)
   Scheduled(first~ : Int32, last~ : Int32, count~ : Int32, headway~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Window {
+  trip : String
+  line : Int32
+  start : Int32
+  end : Int32
+  gap : Int32
+  service : Service
 }
 
 // Type aliases
