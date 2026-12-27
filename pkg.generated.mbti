@@ -18,6 +18,8 @@ pub fn parse_time(String) -> Result[Int32, String]
 
 pub fn read_csv(String) -> Result[Array[CsvRow], String]
 
+pub fn read_windows(String) -> Result[Array[Window], String]
+
 // Errors
 
 // Types and methods
