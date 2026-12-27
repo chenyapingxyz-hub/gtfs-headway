@@ -12,9 +12,17 @@ pub fn format_time(Int32) -> Result[String, String]
 
 pub fn parse_time(String) -> Result[Int32, String]
 
+pub fn read_csv(String) -> Result[Array[CsvRow], String]
+
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CsvRow {
+  line : Int32
+  fields : Array[String]
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
   InvalidWindow
