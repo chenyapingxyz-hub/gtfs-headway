@@ -26,7 +26,7 @@ pub fn read_windows(text : String) -> Result[Array[Window], String] {
     return Err("missing frequencies.txt header")
   }
   let header = csv[0]
-  let columns : Map[String, Int32] = {}
+  let columns : Map[String, Int32] = Map([])
   for idx, name in header.fields {
     if name.is_empty() || columns.contains(name) {
       return Err("line \{header.line}: duplicate or empty column")
