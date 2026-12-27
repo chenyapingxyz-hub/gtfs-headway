@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn audit(String, Int32) -> String
+
 pub fn check_intervals(Array[Window]) -> Result[Array[Window], String]
 
 pub fn classify(Int32, Int32, Int32, String) -> Result[Service, InputError]
